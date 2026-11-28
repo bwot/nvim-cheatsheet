@@ -39,10 +39,20 @@ function M.user_dir()
   return config.options.dir
 end
 
-local function format_title(id)
+function M.format_title(id)
   return (id:gsub('[-_]+', ' '):gsub('(%a)([%w]*)', function(first, rest)
     return first:upper() .. rest
   end))
+end
+
+---@param raw string|nil
+---@return string|nil, string|nil
+function M.normalize_id(raw)
+  local id = vim.trim(tostring(raw or '')):gsub('%.[mM][dD]$', '')
+  if id == '' or id:sub(1, 1) == '.' or id:find('..', 1, true) or id:find '[/\\]' then
+    return nil, 'Invalid cheatsheet ID: ' .. tostring(raw)
+  end
+  return id, nil
 end
 
 local function apply_meta(sheet)
@@ -114,7 +124,7 @@ function M.list()
       local id = name:sub(1, -4)
       local sheet = apply_meta {
         id = id,
-        title = format_title(id),
+        title = M.format_title(id),
         file = name,
         path = udir .. '/' .. name,
         source = 'user',
@@ -171,6 +181,40 @@ function M.copy_to_user_dir(sheet)
   local ok_write, err = pcall(vim.fn.writefile, lines, dest)
   if not ok_write then
     return nil, 'Failed to write ' .. dest .. ': ' .. tostring(err)
+  end
+
+  return dest, nil
+end
+
+---@param raw_id string
+---@return string|nil, string|nil
+function M.create_user_sheet(raw_id)
+  local id, err = M.normalize_id(raw_id)
+  if not id then
+    return nil, err
+  end
+
+  local udir = M.user_dir()
+  local ok_dir = pcall(vim.fn.mkdir, udir, 'p')
+  if not ok_dir then
+    return nil, 'Failed to create directory: ' .. udir
+  end
+
+  local dest = udir .. '/' .. id .. '.md'
+  if vim.uv.fs_stat(dest) ~= nil then
+    return dest, 'exists'
+  end
+
+  local lines = {
+    '# ' .. M.format_title(id),
+    '',
+    '| Key | Action |',
+    '| --- | --- |',
+    '| `` |  |',
+  }
+  local ok_write, write_err = pcall(vim.fn.writefile, lines, dest)
+  if not ok_write then
+    return nil, 'Failed to write ' .. dest .. ': ' .. tostring(write_err)
   end
 
   return dest, nil

@@ -9,6 +9,7 @@ CONTENTS                                            *nvim-cheatsheet-contents*
     4. Configuration ........................... |nvim-cheatsheet-config|
     5. Lua API ................................. |nvim-cheatsheet-api|
     6. Custom & Override Cheatsheets ........... |nvim-cheatsheet-custom|
+    7. Highlights .............................. |nvim-cheatsheet-highlights|
 
 ==============================================================================
 1. INTRODUCTION                                        *nvim-cheatsheet-intro*
@@ -23,10 +24,11 @@ you can keep reading while typing commands in your buffer.
 :Cheatsheet [arg]                                                *:Cheatsheet*
     Open or manage cheatsheets. Supports tab completion for all available
     sheet IDs and subcommands:
-      - `:Cheatsheet` / `:Cheatsheet pick`   Open interactive picker
+      - `:Cheatsheet` / `:Cheatsheet pick`   Open floating sheet picker
       - `:Cheatsheet <id>`                   Open sheet (e.g. `substitute`)
       - `:Cheatsheet pin`                    Toggle float / pinned split
-      - `:Cheatsheet edit`                   Edit active sheet
+      - `:Cheatsheet edit [id]`              Edit active or specified sheet
+      - `:Cheatsheet new [id]`               Create and edit a new sheet
       - `:Cheatsheet close`                  Close cheatsheet window
 
 ==============================================================================
@@ -71,7 +73,7 @@ Call `require('nvim-cheatsheet').setup(opts)` with any overrides: >lua
       dir = vim.fn.stdpath 'config' .. '/cheatsheet',
       include_builtins = true,
       sheets = {},
-      window = {
+      ui = {
         border = 'rounded',
         max_width = 0.86,
         max_height = 0.82,
@@ -93,6 +95,7 @@ Call `require('nvim-cheatsheet').setup(opts)` with any overrides: >lua
           prev = '<S-Tab>',
           pin = 'p',
           edit = 'e',
+          new = 'a',
         },
       },
     }
@@ -108,7 +111,7 @@ Call `require('nvim-cheatsheet').setup(opts)` with any overrides: >lua
     Open a cheatsheet by ID (or toggle closed if already focused on it).
 
 `require('nvim-cheatsheet').pick()`
-    Open `vim.ui.select` over all available cheatsheets.
+    Open the floating picker modal over all available cheatsheets.
 
 `require('nvim-cheatsheet').cycle(step)`
     Switch to the next (`1`) or previous (`-1`) cheatsheet in place.
@@ -118,6 +121,9 @@ Call `require('nvim-cheatsheet').setup(opts)` with any overrides: >lua
 
 `require('nvim-cheatsheet').edit(id)`
     Edit a sheet's Markdown file. Built-ins prompt before copying to `dir`.
+
+`require('nvim-cheatsheet').new(id)`
+    Create and edit a new custom sheet (prompts for an ID if omitted).
 
 `require('nvim-cheatsheet').close()`
     Close the cheatsheet window and restore previous window focus.
@@ -132,7 +138,8 @@ Add your own cheatsheets or customize built-ins by placing `.md` files in your
 config's `cheatsheet/` folder (`~/.config/nvim/cheatsheet/` on macOS/Linux,
 `%LOCALAPPDATA%\nvim\cheatsheet\` on Windows, or your configured `dir`):
 
-  - Adding a sheet: create e.g. `my-keymaps.md`. Its filename becomes the ID
+  - Adding a sheet: run `:Cheatsheet new` (or press `a` inside the viewer or
+    picker), or create e.g. `my-keymaps.md`. Its filename becomes the ID
     (`my-keymaps`) and default title (`My Keymaps`), available immediately via
     `:Cheatsheet my-keymaps` or `:Cheatsheet` without restarting Neovim.
   - Customizing metadata: set `title` or `order` under `sheets` in `setup()`
@@ -143,5 +150,17 @@ config's `cheatsheet/` folder (`~/.config/nvim/cheatsheet/` on macOS/Linux,
     updates.
   - Reverting an override: delete your local file in `dir` to restore the
     bundled built-in sheet.
+
+==============================================================================
+7. HIGHLIGHTS                                     *nvim-cheatsheet-highlights*
+
+All highlight groups are defined with `default = true`:
+
+  - `NvimCheatsheetTitle`     (-> `Title`)          Window & winbar titles
+  - `NvimCheatsheetBorder`    (-> `FloatBorder`)    Float & modal borders
+  - `NvimCheatsheetMuted`     (-> `Comment`)        Footer & winbar hints
+  - `NvimCheatsheetKey`       (-> `Special`)        Quick-select numbers `1-9`
+  - `NvimCheatsheetOverride`  (-> `DiagnosticWarn`) `[override]` picker tag
+  - `NvimCheatsheetCustom`    (-> `DiagnosticInfo`) `[custom]` picker tag
 
 vim:tw=78:ts=8:ft=help:norl:

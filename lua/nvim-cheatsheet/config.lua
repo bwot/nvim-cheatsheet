@@ -7,15 +7,16 @@ local M = {}
 ---@field min_size integer Minimum lines/columns
 ---@field return_focus boolean Return focus to previous window after pinning
 
----@class NvimCheatsheetWindowKeys
+---@class NvimCheatsheetUiKeys
 ---@field close string|false
 ---@field close_float string|false
 ---@field next string|false
 ---@field prev string|false
 ---@field pin string|false
 ---@field edit string|false
+---@field new string|false
 
----@class NvimCheatsheetWindowConfig
+---@class NvimCheatsheetUiConfig
 ---@field border string|table|nil Border style (nil inherits vim.o.winborder)
 ---@field max_width number Fraction (0..1) or fixed columns (>1)
 ---@field max_height number Fraction (0..1) or fixed lines (>1)
@@ -24,7 +25,7 @@ local M = {}
 ---@field conceallevel integer
 ---@field concealcursor string
 ---@field pin NvimCheatsheetPinConfig
----@field keys NvimCheatsheetWindowKeys
+---@field keys NvimCheatsheetUiKeys
 
 ---@class NvimCheatsheetSheetMeta
 ---@field title? string
@@ -34,13 +35,13 @@ local M = {}
 ---@field dir string Directory for user cheatsheets and built-in overrides
 ---@field include_builtins boolean Include bundled pure-Neovim cheatsheets
 ---@field sheets table<string, NvimCheatsheetSheetMeta> Metadata overrides keyed by sheet id
----@field window NvimCheatsheetWindowConfig
+---@field ui NvimCheatsheetUiConfig
 
 M.defaults = {
   dir = vim.fn.stdpath 'config' .. '/cheatsheet',
   include_builtins = true,
   sheets = {},
-  window = {
+  ui = {
     border = 'rounded',
     max_width = 0.86,
     max_height = 0.82,
@@ -62,6 +63,7 @@ M.defaults = {
       prev = '<S-Tab>',
       pin = 'p',
       edit = 'e',
+      new = 'a',
     },
   },
 }

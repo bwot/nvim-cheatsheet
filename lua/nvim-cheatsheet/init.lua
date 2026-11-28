@@ -14,6 +14,7 @@ M.close = ui.close
 M.cycle = ui.cycle
 M.toggle_pin = ui.toggle_pin
 M.edit = ui.edit_current
+M.new = ui.new_sheet
 M.pick = ui.pick
 M.list = sheets.list
 M.is_open = ui.is_open

@@ -3,34 +3,49 @@ if vim.g.loaded_nvim_cheatsheet then
 end
 vim.g.loaded_nvim_cheatsheet = true
 
-local subcommands = { 'pick', 'pin', 'close', 'edit' }
+local subcommands = { 'pick', 'pin', 'close', 'edit', 'new' }
 
 vim.api.nvim_create_user_command('Cheatsheet', function(cmd)
   local cs = require 'nvim-cheatsheet'
-  local arg = vim.trim(cmd.args or '')
+  local fargs = cmd.fargs or {}
+  local sub = fargs[1]
 
-  if arg == '' or arg == 'pick' then
+  if not sub or sub == '' or sub == 'pick' then
     cs.pick()
-  elseif arg == 'close' then
+  elseif sub == 'close' then
     cs.close()
-  elseif arg == 'pin' then
+  elseif sub == 'pin' then
     cs.toggle_pin()
-  elseif arg == 'edit' then
-    cs.edit()
+  elseif sub == 'edit' then
+    cs.edit(fargs[2])
+  elseif sub == 'new' then
+    cs.new(fargs[2])
   else
-    cs.open(arg)
+    cs.open(sub)
   end
 end, {
-  nargs = '?',
+  nargs = '*',
   desc = 'Open or manage nvim-cheatsheet popups',
-  complete = function(arg_lead)
+  complete = function(arg_lead, cmd_line, cursor_pos)
     local cs = require 'nvim-cheatsheet'
+    local prefix = cmd_line:sub(1, cursor_pos)
+    local parts = vim.split(prefix, '%s+', { trimempty = true })
+    local arg_idx = prefix:match '%s$' and #parts or math.max(1, #parts - 1)
+
     local items = {}
-    for _, sheet in ipairs(cs.list()) do
-      table.insert(items, sheet.id)
-    end
-    for _, sub in ipairs(subcommands) do
-      table.insert(items, sub)
+    if arg_idx == 1 then
+      for _, sheet in ipairs(cs.list()) do
+        table.insert(items, sheet.id)
+      end
+      for _, sub in ipairs(subcommands) do
+        table.insert(items, sub)
+      end
+    elseif arg_idx == 2 and parts[2] == 'edit' then
+      for _, sheet in ipairs(cs.list()) do
+        table.insert(items, sheet.id)
+      end
+    else
+      return {}
     end
 
     if arg_lead == '' then

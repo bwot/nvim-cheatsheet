@@ -1,9 +1,14 @@
 -- Standalone headless test suite for nvim-cheatsheet
 -- Run from the plugin root:
---   nvim --headless -u NONE -i NONE --cmd 'set rtp+=.' -l tests/run.lua
+--   NVIM_LOG_FILE=/tmp/nvim-cheatsheet-test.log nvim --headless -u NONE -i NONE --cmd 'set rtp+=.' -l tests/run.lua
 
 local tmp_dir = vim.fn.tempname()
 vim.fn.mkdir(tmp_dir, 'p')
+
+local function feed(keys)
+  local term = vim.api.nvim_replace_termcodes(keys, true, false, true)
+  vim.api.nvim_feedkeys(term, 'tx', false)
+end
 
 -- Source plugin entry point
 vim.cmd.runtime 'plugin/nvim-cheatsheet.lua'
@@ -58,24 +63,24 @@ assert(vim.api.nvim_buf_get_lines(0, 0, 1, false)[1] == '# Visual Block & Global
 cs.toggle_pin()
 assert(cs.is_open() and not cs.is_pinned(), 'expected unpinned float')
 
--- 7. Built-in edit prompts before copying (test cancel then confirm)
-local orig_select = vim.ui.select
-local prompt_seen = false
-vim.ui.select = function(items, opts, on_choice)
-  prompt_seen = true
-  on_choice(items[2], 2) -- Cancel
-end
+-- 7. Built-in edit opens floating select modal before copying (test cancel then confirm)
 cs.edit()
-assert(prompt_seen, 'expected prompt when editing built-in')
+assert(vim.bo.filetype == 'nvim-cheatsheet-select', 'expected floating select modal for built-in edit')
+assert(vim.api.nvim_win_get_config(0).relative == 'win', 'expected modal anchored to floating viewer')
+feed 'q'
+vim.wait(200, function()
+  return vim.bo.filetype ~= 'nvim-cheatsheet-select'
+end, 10)
 assert(vim.uv.fs_stat(tmp_dir .. '/visual-global.md') == nil, 'cancel should not copy file')
 
-vim.ui.select = function(items, opts, on_choice)
-  on_choice(items[1], 1) -- Confirm copy
-end
 cs.edit()
-vim.ui.select = orig_select
-assert(vim.uv.fs_stat(tmp_dir .. '/visual-global.md') ~= nil, 'confirm should create override copy')
-assert(vim.api.nvim_buf_get_name(0):match 'visual%-global%.md$', 'should open copied override file')
+assert(vim.bo.filetype == 'nvim-cheatsheet-select', 'expected floating select modal for built-in edit confirm')
+feed '1'
+local copied_ok = vim.wait(500, function()
+  return vim.uv.fs_stat(tmp_dir .. '/visual-global.md') ~= nil
+    and vim.api.nvim_buf_get_name(0):match 'visual%-global%.md$' ~= nil
+end, 10)
+assert(copied_ok, 'confirm should create override copy and open it')
 
 -- 8. Override takes precedence over built-in
 local overridden = vim.tbl_filter(function(s)
@@ -83,15 +88,10 @@ local overridden = vim.tbl_filter(function(s)
 end, cs.list())[1]
 assert(overridden and overridden.source == 'override', 'expected source=override after copy')
 
--- 9. Direct edit on user sheet does NOT prompt
-local prompted_user = false
-vim.ui.select = function()
-  prompted_user = true
-end
+-- 9. Direct edit on user sheet does NOT open select modal
 cs.open 'custom'
 cs.edit()
-vim.ui.select = orig_select
-assert(not prompted_user, 'user sheet edit should not prompt')
+assert(vim.bo.filetype ~= 'nvim-cheatsheet-select', 'user sheet edit should not open select modal')
 assert(vim.api.nvim_buf_get_name(0):match 'custom%.md$', 'should open custom.md directly')
 
 -- 10. :Cheatsheet user command & completion
@@ -101,10 +101,10 @@ assert(cs.is_open(), 'expected :Cheatsheet motions to open window')
 vim.cmd 'Cheatsheet close'
 assert(not cs.is_open(), 'expected :Cheatsheet close to close window')
 
--- 11. Right-side vertical pin position works too
+-- 11. Right-side vertical pin position works too (using `ui` config namespace)
 cs.setup {
   dir = tmp_dir,
-  window = {
+  ui = {
     pin = { position = 'right', return_focus = false },
   },
 }
@@ -114,22 +114,71 @@ assert(cs.is_pinned(), 'expected right split pinned')
 assert(vim.wo[vim.api.nvim_get_current_win()].winfixwidth == true, 'expected winfixwidth on right split')
 cs.close()
 
--- 12. No global keymaps or which-key loading, and picker items omit key prefixes
+-- 12. No global keymaps or which-key, linkable NvimCheatsheet* highlights, and floating picker modal
 assert(vim.fn.maparg('<leader>hh', 'n') == '', 'setup must not register <leader>hh')
 assert(vim.fn.maparg('<leader>hs', 'n') == '', 'setup must not register <leader>hs')
 assert(package.loaded['which-key'] == nil, 'setup must not load which-key')
 assert(list[1].key == nil, 'expected sheet.key to be nil')
 
-local picker_formatted
-vim.ui.select = function(items, opts)
-  picker_formatted = opts.format_item(items[1])
-end
 cs.pick()
-vim.ui.select = orig_select
+assert(vim.bo.filetype == 'nvim-cheatsheet-select', 'expected floating picker modal')
+assert(vim.api.nvim_win_get_config(0).relative == 'editor', 'expected editor-centered picker when viewer closed')
+local picker_line1 = vim.api.nvim_buf_get_lines(0, 0, 1, false)[1]
 assert(
-  picker_formatted == 'Substitute (:s)',
-  'expected picker item without key prefix, got ' .. tostring(picker_formatted)
+  picker_line1:find('1. Substitute (:s)', 1, true) ~= nil,
+  'expected picker item without key prefix, got: ' .. tostring(picker_line1)
 )
+
+for group, target in pairs {
+  NvimCheatsheetTitle = 'Title',
+  NvimCheatsheetBorder = 'FloatBorder',
+  NvimCheatsheetMuted = 'Comment',
+  NvimCheatsheetKey = 'Special',
+  NvimCheatsheetOverride = 'DiagnosticWarn',
+  NvimCheatsheetCustom = 'DiagnosticInfo',
+} do
+  local hl = vim.api.nvim_get_hl(0, { name = group })
+  assert(hl.link == target, ('expected %s linked to %s, got %s'):format(group, target, tostring(hl.link)))
+end
+
+feed '1'
+local picked_ok = vim.wait(500, function()
+  return cs.is_open() and vim.bo.filetype == 'markdown'
+end, 10)
+assert(picked_ok, 'pressing 1 in picker should open substitute sheet')
+assert(vim.api.nvim_buf_get_lines(0, 0, 1, false)[1] == '# Substitute (`:s`)', 'expected substitute opened from picker')
+cs.close()
+
+-- 13. New-sheet workflow (direct, existing non-overwrite, invalid ID, and interactive input modal)
+cs.new 'my-notes'
+local notes_path = tmp_dir .. '/my-notes.md'
+assert(vim.uv.fs_stat(notes_path) ~= nil, 'cs.new should create my-notes.md')
+assert(vim.api.nvim_buf_get_name(0):match 'my%-notes%.md$', 'cs.new should open my-notes.md')
+assert(vim.api.nvim_buf_get_lines(0, 0, 1, false)[1] == '# My Notes', 'expected formatted title heading')
+
+vim.fn.writefile({ '# My Notes', '', 'keep me' }, notes_path)
+cs.new 'my-notes'
+assert(vim.fn.readfile(notes_path)[3] == 'keep me', 'cs.new on existing sheet must not overwrite')
+
+cs.new '../bad'
+assert(vim.uv.fs_stat(tmp_dir .. '/../bad.md') == nil, 'invalid sheet ID must not create file')
+
+vim.cmd 'Cheatsheet new'
+assert(vim.bo.filetype == 'nvim-cheatsheet-prompt', 'expected floating input prompt on :Cheatsheet new')
+vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'quick-sheet' })
+feed '<CR>'
+local created_interactive = vim.wait(500, function()
+  return vim.uv.fs_stat(tmp_dir .. '/quick-sheet.md') ~= nil
+    and vim.api.nvim_buf_get_name(0):match 'quick%-sheet%.md$' ~= nil
+end, 10)
+assert(created_interactive, 'confirming floating input modal should create and open quick-sheet.md')
+
+-- 14. VimResized relayout keeps floating window valid
+cs.open 'motions'
+assert(cs.is_open() and not cs.is_pinned(), 'expected floating window before VimResized')
+vim.api.nvim_exec_autocmds('VimResized', {})
+assert(cs.is_open(), 'expected viewer to remain open after VimResized')
+cs.close()
 
 -- Clean up temp dir
 vim.fn.delete(tmp_dir, 'rf')

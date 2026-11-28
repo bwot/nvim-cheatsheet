@@ -6,7 +6,7 @@ Lightweight, Markdown-backed Neovim cheatsheet viewer with floating popups, pinn
 
 ## Features
 
-- **Zero dependencies** — built entirely on native Neovim 0.10+ APIs (`nvim_open_win`, `vim.ui.select`, `vim.treesitter`).
+- **Zero dependencies** — built entirely on native Neovim 0.10+ APIs (`nvim_open_win`, `vim.treesitter`) with responsive floating picker & prompt modals.
 - **Peek or pin while you work** — open a centered floating popup for a quick glance, or press `p` to pin it to a split (`bottom`, `top`, `left`, or `right`) and jump focus straight back to your code so you can reference syntax while typing commands like `:s/...`.
 - **5 built-in pure-Neovim cheatsheets** — concise tables + practical recipes out of the box:
   - `substitute` — Substitute (`:s`)
@@ -100,7 +100,8 @@ require('which-key').add {
 | `:Cheatsheet` or `:Cheatsheet pick` | Open interactive cheatsheet picker |
 | `:Cheatsheet <id>` | Open a specific sheet by ID (supports `<Tab>` completion) |
 | `:Cheatsheet pin` | Toggle between floating popup and pinned split |
-| `:Cheatsheet edit` | Edit the active sheet (prompts to create a local copy for built-ins) |
+| `:Cheatsheet edit [id]` | Edit the active (or specified) sheet (prompts to create a local copy for built-ins) |
+| `:Cheatsheet new [id]` | Create a new custom Markdown sheet (prompts for an ID if omitted) and open it |
 | `:Cheatsheet close` | Close the cheatsheet window |
 
 ### Controls Inside the Cheatsheet Window
@@ -110,8 +111,11 @@ require('which-key').add {
 | `<Tab>` / `<S-Tab>` | Cycle to the next / previous cheatsheet |
 | `p` | Toggle between centered float and pinned split |
 | `e` | Edit the current Markdown file |
+| `a` | Create a new custom cheatsheet |
 | `q` | Close the cheatsheet window |
 | `<Esc>` | Close when floating; clear search highlights (`:nohlsearch`) when pinned |
+
+In the picker modal, use `1`–`9` for quick selection, `<CR>` / `<Space>` to open, `a` to create a new sheet, or `q` / `<Esc>` to cancel.
 
 ## Custom Cheatsheets
 
@@ -122,6 +126,8 @@ You can add your own cheatsheets or customize any built-in sheet by placing stan
 - *(Matches `vim.fn.stdpath('config') .. '/cheatsheet'`, configurable via `dir`.)*
 
 ### Adding a New Sheet
+
+Run `:Cheatsheet new` (or press `a` inside the viewer or picker) to enter a sheet ID and immediately open a starter Markdown file, or create one manually:
 
 1. Create a Markdown file in that folder, e.g. `~/.config/nvim/cheatsheet/my-keymaps.md`.
 2. The filename automatically becomes the sheet ID (`my-keymaps`) and display title (`My Keymaps`).
@@ -210,7 +216,7 @@ require('nvim-cheatsheet').setup {
     -- ['my-keymaps'] = { title = 'My Workflow', order = 1 },
   },
 
-  window = {
+  ui = {
     border = 'rounded',    -- string | table | nil (nil inherits vim.o.winborder)
     max_width = 0.86,      -- fraction of screen (0..1) or fixed columns (>1)
     max_height = 0.82,     -- fraction of screen (0..1) or fixed lines (>1)
@@ -233,10 +239,24 @@ require('nvim-cheatsheet').setup {
       prev = '<S-Tab>',
       pin = 'p',
       edit = 'e',
+      new = 'a',
     },
   },
 }
 ```
+
+## Highlights
+
+The UI defines linkable highlight groups (with `default = true`) so your colorscheme works out of the box and any group can be overridden:
+
+| Group | Default Link | Used For |
+| --- | --- | --- |
+| `NvimCheatsheetTitle` | `Title` | Window and pinned winbar titles |
+| `NvimCheatsheetBorder` | `FloatBorder` | Floating window and modal borders |
+| `NvimCheatsheetMuted` | `Comment` | Footer hints and pinned winbar hints |
+| `NvimCheatsheetKey` | `Special` | Quick-select numbers (`1`–`9`) in modals |
+| `NvimCheatsheetOverride` | `DiagnosticWarn` | `[override]` tag in the picker |
+| `NvimCheatsheetCustom` | `DiagnosticInfo` | `[custom]` tag in the picker |
 
 ## License
 
