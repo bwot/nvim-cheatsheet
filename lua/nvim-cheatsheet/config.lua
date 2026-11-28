@@ -26,30 +26,20 @@ local M = {}
 ---@field pin NvimCheatsheetPinConfig
 ---@field keys NvimCheatsheetWindowKeys
 
----@class NvimCheatsheetKeymapsConfig
----@field prefix string Leader/key prefix (e.g. '<leader>h')
----@field group string Group name for which-key
----@field picker string|false Key suffix for picker (e.g. 'h' -> '<leader>hh')
----@field which_key boolean Auto-register group with which-key if installed
----@field sheets table<string, string|false> Override or add key suffix per sheet id
-
 ---@class NvimCheatsheetSheetMeta
 ---@field title? string
----@field key? string|false
 ---@field order? integer
 
 ---@class NvimCheatsheetConfig
 ---@field dir string Directory for user cheatsheets and built-in overrides
 ---@field include_builtins boolean Include bundled pure-Neovim cheatsheets
 ---@field sheets table<string, NvimCheatsheetSheetMeta> Metadata overrides keyed by sheet id
----@field keymaps boolean|NvimCheatsheetKeymapsConfig Opt-in keymap registration
 ---@field window NvimCheatsheetWindowConfig
 
 M.defaults = {
   dir = vim.fn.stdpath 'config' .. '/cheatsheet',
   include_builtins = true,
   sheets = {},
-  keymaps = false,
   window = {
     border = 'rounded',
     max_width = 0.86,
@@ -76,14 +66,6 @@ M.defaults = {
   },
 }
 
-M.default_keymaps = {
-  prefix = '<leader>h',
-  group = 'Help / Cheatsheets',
-  picker = 'h',
-  which_key = true,
-  sheets = {},
-}
-
 ---@type NvimCheatsheetConfig
 M.options = vim.deepcopy(M.defaults)
 
@@ -92,12 +74,6 @@ M.options = vim.deepcopy(M.defaults)
 function M.setup(opts)
   opts = opts or {}
   local merged = vim.tbl_deep_extend('force', vim.deepcopy(M.defaults), opts)
-
-  if merged.keymaps == true then
-    merged.keymaps = vim.deepcopy(M.default_keymaps)
-  elseif type(merged.keymaps) == 'table' then
-    merged.keymaps = vim.tbl_deep_extend('force', vim.deepcopy(M.default_keymaps), merged.keymaps)
-  end
 
   if type(merged.dir) == 'string' then
     merged.dir = vim.fs.normalize(vim.fn.expand(merged.dir))

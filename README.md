@@ -15,7 +15,6 @@ Lightweight, Markdown-backed Neovim cheatsheet viewer with floating popups, pinn
   - `registers-macros` — Registers, Macros & Repeat
   - `visual-global` — Visual Block & Global Edits
 - **Custom & overridable sheets** — add your own Markdown files for personal keymaps or tools, or press `e` on any built-in sheet to copy and customize it locally without losing edits on plugin updates.
-- **Opt-in keymaps & `which-key` support** — always exposes `:Cheatsheet`, with optional prefix shortcuts and automatic `which-key` group registration.
 
 ## Requirements
 
@@ -24,7 +23,7 @@ Lightweight, Markdown-backed Neovim cheatsheet viewer with floating popups, pinn
 
 ## Installation
 
-Works out of the box with `:Cheatsheet` — calling `setup()` is only needed if you want to enable keymaps or change defaults.
+Works out of the box with `:Cheatsheet` — calling `setup()` is only needed if you want to customize defaults.
 
 ### `vim.pack` (Neovim 0.12+)
 
@@ -41,43 +40,56 @@ vim.pack.add { 'https://github.com/bwot/nvim-cheatsheet' }
 }
 ```
 
-### Optional: Enabling Keymaps
+## Keymaps
 
-Keymaps are disabled by default so the plugin never collides with your existing bindings. To enable prefix shortcuts (default `<leader>h`) and `which-key` group registration, call `setup()` with `keymaps`:
+`nvim-cheatsheet` does not set any global keymaps for you. Add whichever mappings you like in your config (for example inside `plugin/nvim-cheatsheet.lua` or `lua/keymaps.lua`):
 
 ```lua
--- vim.pack / init.lua
-require('nvim-cheatsheet').setup {
-  keymaps = {
-    prefix = '<leader>h', -- or simply `keymaps = true` for defaults
+local cs = require 'nvim-cheatsheet'
+local map = vim.keymap.set
+
+map('n', '<leader>hh', cs.pick, { desc = 'Browse all cheatsheets' })
+map('n', '<leader>hs', function()
+  cs.open 'substitute'
+end, { desc = 'Substitute (:s)' })
+map('n', '<leader>hm', function()
+  cs.open 'motions'
+end, { desc = 'Motions & Jumps' })
+map('n', '<leader>ht', function()
+  cs.open 'text-objects'
+end, { desc = 'Text Objects & Operators' })
+map('n', '<leader>hr', function()
+  cs.open 'registers-macros'
+end, { desc = 'Registers, Macros & Repeat' })
+map('n', '<leader>hv', function()
+  cs.open 'visual-global'
+end, { desc = 'Visual Block & Global Edits' })
+```
+
+If you use `lazy.nvim`, you can keep the plugin lazy-loaded via `keys`:
+
+```lua
+{
+  'bwot/nvim-cheatsheet',
+  cmd = 'Cheatsheet',
+  keys = {
+    { '<leader>hh', function() require('nvim-cheatsheet').pick() end, desc = 'Browse all cheatsheets' },
+    { '<leader>hs', function() require('nvim-cheatsheet').open 'substitute' end, desc = 'Substitute (:s)' },
+    { '<leader>hm', function() require('nvim-cheatsheet').open 'motions' end, desc = 'Motions & Jumps' },
+    { '<leader>ht', function() require('nvim-cheatsheet').open 'text-objects' end, desc = 'Text Objects & Operators' },
+    { '<leader>hr', function() require('nvim-cheatsheet').open 'registers-macros' end, desc = 'Registers, Macros & Repeat' },
+    { '<leader>hv', function() require('nvim-cheatsheet').open 'visual-global' end, desc = 'Visual Block & Global Edits' },
   },
 }
 ```
 
-> **Note for `lazy.nvim` users:** If you enable `keymaps`, remove `cmd = 'Cheatsheet'` (or replace it with `event = 'VeryLazy'`) so the plugin loads on startup and registers your shortcuts:
->
-> ```lua
-> {
->   'bwot/nvim-cheatsheet',
->   event = 'VeryLazy',
->   opts = {
->     keymaps = {
->       prefix = '<leader>h',
->     },
->   },
-> }
-> ```
+If you use `which-key.nvim`, you can label the `<leader>h` prefix:
 
-With `prefix = '<leader>h'`, the following Normal-mode mappings are created:
-
-| Key | Action |
-| --- | --- |
-| `<leader>hh` | Browse all cheatsheets (picker) |
-| `<leader>hs` | Substitute (`:s`) |
-| `<leader>hm` | Motions & Jumps |
-| `<leader>ht` | Text Objects & Operators |
-| `<leader>hr` | Registers, Macros & Repeat |
-| `<leader>hv` | Visual Block & Global Edits |
+```lua
+require('which-key').add {
+  { '<leader>h', group = 'Help / Cheatsheets' },
+}
+```
 
 ## Usage
 
@@ -115,19 +127,25 @@ You can add your own cheatsheets or customize any built-in sheet by placing stan
 2. The filename automatically becomes the sheet ID (`my-keymaps`) and display title (`My Keymaps`).
 3. Open it immediately with `:Cheatsheet my-keymaps` or select it in `:Cheatsheet` — new files are discovered automatically without restarting Neovim.
 
-To pin your sheet to the top of the list, customize its title, or bind a shortcut key under your prefix, add an entry under `sheets` in `setup()`:
+To pin your sheet to the top of the list or customize its title, add an entry under `sheets` in `setup()`:
 
 ```lua
 require('nvim-cheatsheet').setup {
-  keymaps = { prefix = '<leader>h' },
   sheets = {
     ['my-keymaps'] = {
       title = 'My Workflow',
-      key = 'k',   -- opens with <leader>hk
-      order = 1,   -- appear first (built-ins use 10..50)
+      order = 1, -- appear first (built-ins use 10..50)
     },
   },
 }
+```
+
+You can also bind a keymap directly to your custom sheet:
+
+```lua
+vim.keymap.set('n', '<leader>hk', function()
+  require('nvim-cheatsheet').open 'my-keymaps'
+end, { desc = 'My Workflow' })
 ```
 
 ### Example User Cheatsheet
@@ -189,26 +207,8 @@ require('nvim-cheatsheet').setup {
 
   -- Per-sheet metadata overrides keyed by sheet ID (filename without .md)
   sheets = {
-    -- ['my-keymaps'] = { title = 'My Workflow', key = 'k', order = 1 },
-    -- substitute = { key = false }, -- disable a sheet's prefix keymap
+    -- ['my-keymaps'] = { title = 'My Workflow', order = 1 },
   },
-
-  -- Opt-in prefix keymaps:
-  --   false (default) -> commands only (:Cheatsheet)
-  --   true            -> enable defaults (<leader>h prefix + which-key)
-  --   table           -> customize any field below
-  keymaps = false,
-  -- keymaps = {
-  --   prefix = '<leader>h',
-  --   group = 'Help / Cheatsheets', -- which-key group label
-  --   picker = 'h',                 -- <leader>hh (set false to disable)
-  --   which_key = true,             -- auto-register group if which-key is installed
-  --   sheets = {
-  --     -- Override per-sheet key suffixes here (or under top-level `sheets`)
-  --     -- substitute = 's',
-  --     -- ['my-keymaps'] = 'k',
-  --   },
-  -- },
 
   window = {
     border = 'rounded',    -- string | table | nil (nil inherits vim.o.winborder)

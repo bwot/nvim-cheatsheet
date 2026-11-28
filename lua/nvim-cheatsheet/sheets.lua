@@ -7,22 +7,20 @@ local M = {}
 ---@field title string
 ---@field file string
 ---@field path string
----@field key? string|false
 ---@field source 'builtin'|'override'|'user'
 ---@field order integer
 
 local builtin_specs = {
-  { id = 'substitute', title = 'Substitute (:s)', key = 's', file = 'substitute.md', order = 10 },
-  { id = 'motions', title = 'Motions & Jumps', key = 'm', file = 'motions.md', order = 20 },
-  { id = 'text-objects', title = 'Text Objects & Operators', key = 't', file = 'text-objects.md', order = 30 },
+  { id = 'substitute', title = 'Substitute (:s)', file = 'substitute.md', order = 10 },
+  { id = 'motions', title = 'Motions & Jumps', file = 'motions.md', order = 20 },
+  { id = 'text-objects', title = 'Text Objects & Operators', file = 'text-objects.md', order = 30 },
   {
     id = 'registers-macros',
     title = 'Registers, Macros & Repeat',
-    key = 'r',
     file = 'registers-macros.md',
     order = 40,
   },
-  { id = 'visual-global', title = 'Visual Block & Global Edits', key = 'v', file = 'visual-global.md', order = 50 },
+  { id = 'visual-global', title = 'Visual Block & Global Edits', file = 'visual-global.md', order = 50 },
 }
 
 local function plugin_root()
@@ -53,17 +51,9 @@ local function apply_meta(sheet)
     if meta.title ~= nil then
       sheet.title = meta.title
     end
-    if meta.key ~= nil then
-      sheet.key = meta.key
-    end
     if meta.order ~= nil then
       sheet.order = meta.order
     end
-  end
-
-  local km = config.options.keymaps
-  if type(km) == 'table' and type(km.sheets) == 'table' and km.sheets[sheet.id] ~= nil then
-    sheet.key = km.sheets[sheet.id]
   end
 
   return sheet
@@ -110,7 +100,6 @@ function M.list()
           title = spec.title,
           file = spec.file,
           path = has_user and user_path or builtin_path,
-          key = spec.key,
           source = has_user and 'override' or 'builtin',
           order = spec.order,
         }
@@ -128,7 +117,6 @@ function M.list()
         title = format_title(id),
         file = name,
         path = udir .. '/' .. name,
-        key = nil,
         source = 'user',
         order = 1000 + idx,
       }

@@ -5,9 +5,10 @@ CONTENTS                                            *nvim-cheatsheet-contents*
 
     1. Introduction ............................ |nvim-cheatsheet-intro|
     2. Commands ................................ |nvim-cheatsheet-commands|
-    3. Configuration ........................... |nvim-cheatsheet-config|
-    4. Lua API ................................. |nvim-cheatsheet-api|
-    5. Custom & Override Cheatsheets ........... |nvim-cheatsheet-custom|
+    3. Keymaps ................................. |nvim-cheatsheet-keymaps|
+    4. Configuration ........................... |nvim-cheatsheet-config|
+    5. Lua API ................................. |nvim-cheatsheet-api|
+    6. Custom & Override Cheatsheets ........... |nvim-cheatsheet-custom|
 
 ==============================================================================
 1. INTRODUCTION                                        *nvim-cheatsheet-intro*
@@ -29,7 +30,40 @@ you can keep reading while typing commands in your buffer.
       - `:Cheatsheet close`                  Close cheatsheet window
 
 ==============================================================================
-3. CONFIGURATION                                      *nvim-cheatsheet-config*
+3. KEYMAPS                                           *nvim-cheatsheet-keymaps*
+
+`nvim-cheatsheet` does not set any global keymaps for you. Add whichever
+mappings you like in your config (for example in `lua/keymaps.lua`): >lua
+
+    local cs = require 'nvim-cheatsheet'
+    local map = vim.keymap.set
+
+    map('n', '<leader>hh', cs.pick, { desc = 'Browse all cheatsheets' })
+    map('n', '<leader>hs', function()
+      cs.open 'substitute'
+    end, { desc = 'Substitute (:s)' })
+    map('n', '<leader>hm', function()
+      cs.open 'motions'
+    end, { desc = 'Motions & Jumps' })
+    map('n', '<leader>ht', function()
+      cs.open 'text-objects'
+    end, { desc = 'Text Objects & Operators' })
+    map('n', '<leader>hr', function()
+      cs.open 'registers-macros'
+    end, { desc = 'Registers, Macros & Repeat' })
+    map('n', '<leader>hv', function()
+      cs.open 'visual-global'
+    end, { desc = 'Visual Block & Global Edits' })
+<
+If you use `which-key.nvim`, you can label the `<leader>h` prefix: >lua
+
+    require('which-key').add {
+      { '<leader>h', group = 'Help / Cheatsheets' },
+    }
+<
+
+==============================================================================
+4. CONFIGURATION                                      *nvim-cheatsheet-config*
 
 Call `require('nvim-cheatsheet').setup(opts)` with any overrides: >lua
 
@@ -37,7 +71,6 @@ Call `require('nvim-cheatsheet').setup(opts)` with any overrides: >lua
       dir = vim.fn.stdpath 'config' .. '/cheatsheet',
       include_builtins = true,
       sheets = {},
-      keymaps = false, -- or true, or { prefix = '<leader>h', ... }
       window = {
         border = 'rounded',
         max_width = 0.86,
@@ -66,10 +99,10 @@ Call `require('nvim-cheatsheet').setup(opts)` with any overrides: >lua
 <
 
 ==============================================================================
-4. LUA API                                               *nvim-cheatsheet-api*
+5. LUA API                                               *nvim-cheatsheet-api*
 
 `require('nvim-cheatsheet').setup(opts)`
-    Configure the plugin and optionally register prefix keymaps.
+    Configure the plugin with optional overrides.
 
 `require('nvim-cheatsheet').open(id)`
     Open a cheatsheet by ID (or toggle closed if already focused on it).
@@ -93,7 +126,7 @@ Call `require('nvim-cheatsheet').setup(opts)` with any overrides: >lua
     Return the ordered list of discovered cheatsheet tables.
 
 ==============================================================================
-5. CUSTOM & OVERRIDE CHEATSHEETS                      *nvim-cheatsheet-custom*
+6. CUSTOM & OVERRIDE CHEATSHEETS                      *nvim-cheatsheet-custom*
 
 Add your own cheatsheets or customize built-ins by placing `.md` files in your
 config's `cheatsheet/` folder (`~/.config/nvim/cheatsheet/` on macOS/Linux,
@@ -102,8 +135,8 @@ config's `cheatsheet/` folder (`~/.config/nvim/cheatsheet/` on macOS/Linux,
   - Adding a sheet: create e.g. `my-keymaps.md`. Its filename becomes the ID
     (`my-keymaps`) and default title (`My Keymaps`), available immediately via
     `:Cheatsheet my-keymaps` or `:Cheatsheet` without restarting Neovim.
-  - Customizing metadata: set `title`, `key`, or `order` under `sheets` in
-    `setup()` (built-in sheets use orders 10..50).
+  - Customizing metadata: set `title` or `order` under `sheets` in `setup()`
+    (built-in sheets use orders 10..50).
   - Overriding a built-in: press `e` while viewing a built-in sheet to copy it
     into `dir` and edit it, or create a file with a matching filename (e.g.
     `substitute.md`). Local overrides show `*` in the title and survive plugin

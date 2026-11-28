@@ -417,9 +417,6 @@ function M.pick()
     prompt = 'Cheatsheets:',
     format_item = function(item)
       local tag = item.source == 'override' and ' [override]' or (item.source == 'user' and ' [custom]' or '')
-      if item.key then
-        return string.format('[%s] %s%s', item.key, item.title, tag)
-      end
       return item.title .. tag
     end,
   }, function(choice)
