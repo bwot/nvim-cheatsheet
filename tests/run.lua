@@ -146,10 +146,11 @@ assert(
   'expected picker item without key prefix, got: ' .. tostring(picker_line1)
 )
 
+local expected_muted = vim.fn.hlexists 'Dimmed' == 1 and 'Dimmed' or 'Comment'
 for group, target in pairs {
   NvimCheatsheetTitle = 'Title',
   NvimCheatsheetBorder = 'FloatBorder',
-  NvimCheatsheetMuted = 'Comment',
+  NvimCheatsheetMuted = expected_muted,
   NvimCheatsheetKey = 'Special',
   NvimCheatsheetOverride = 'DiagnosticWarn',
   NvimCheatsheetCustom = 'DiagnosticInfo',

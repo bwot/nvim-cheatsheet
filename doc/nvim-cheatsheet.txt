@@ -158,7 +158,7 @@ All highlight groups are defined with `default = true`:
 
   - `NvimCheatsheetTitle`     (-> `Title`)          Window & winbar titles
   - `NvimCheatsheetBorder`    (-> `FloatBorder`)    Float & modal borders
-  - `NvimCheatsheetMuted`     (-> `Comment`)        Footer & winbar hints
+  - `NvimCheatsheetMuted`     (-> `Dimmed`/`Comment`) Footer & winbar hints
   - `NvimCheatsheetKey`       (-> `Special`)        Quick-select numbers `1-9`
   - `NvimCheatsheetOverride`  (-> `DiagnosticWarn`) `[override]` picker tag
   - `NvimCheatsheetCustom`    (-> `DiagnosticInfo`) `[custom]` picker tag

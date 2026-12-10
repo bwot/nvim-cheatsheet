@@ -26,10 +26,11 @@ local split_direction_map = {
 local win_hl = 'FloatTitle:NvimCheatsheetTitle,FloatBorder:NvimCheatsheetBorder,FloatFooter:NvimCheatsheetMuted'
 
 local function setup_highlights()
+  local muted_target = vim.fn.hlexists 'Dimmed' == 1 and 'Dimmed' or 'Comment'
   local links = {
     NvimCheatsheetTitle = 'Title',
     NvimCheatsheetBorder = 'FloatBorder',
-    NvimCheatsheetMuted = 'Comment',
+    NvimCheatsheetMuted = muted_target,
     NvimCheatsheetKey = 'Special',
     NvimCheatsheetOverride = 'DiagnosticWarn',
     NvimCheatsheetCustom = 'DiagnosticInfo',

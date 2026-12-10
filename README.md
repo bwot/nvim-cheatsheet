@@ -253,7 +253,7 @@ The UI defines linkable highlight groups (with `default = true`) so your colorsc
 | --- | --- | --- |
 | `NvimCheatsheetTitle` | `Title` | Window and pinned winbar titles |
 | `NvimCheatsheetBorder` | `FloatBorder` | Floating window and modal borders |
-| `NvimCheatsheetMuted` | `Comment` | Footer hints and pinned winbar hints |
+| `NvimCheatsheetMuted` | `Dimmed` *(0.13+)* / `Comment` | Footer hints and pinned winbar hints |
 | `NvimCheatsheetKey` | `Special` | Quick-select numbers (`1`–`9`) in modals |
 | `NvimCheatsheetOverride` | `DiagnosticWarn` | `[override]` tag in the picker |
 | `NvimCheatsheetCustom` | `DiagnosticInfo` | `[custom]` tag in the picker |
