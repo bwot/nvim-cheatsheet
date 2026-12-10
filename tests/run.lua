@@ -96,6 +96,23 @@ assert(vim.api.nvim_buf_get_name(0):match 'custom%.md$', 'should open custom.md 
 
 -- 10. :Cheatsheet user command & completion
 assert(vim.fn.exists ':Cheatsheet' == 2, 'expected :Cheatsheet command')
+local comp_all = vim.fn.getcompletion('Cheatsheet ', 'cmdline')
+assert(vim.tbl_contains(comp_all, 'substitute'), 'expected substitute in :Cheatsheet completion')
+assert(vim.tbl_contains(comp_all, 'pick'), 'expected pick subcommand in :Cheatsheet completion')
+local comp_edit = vim.fn.getcompletion('Cheatsheet edit vis', 'cmdline')
+assert(
+  #comp_edit == 1 and comp_edit[1] == 'visual-global',
+  'expected visual-global in :Cheatsheet edit completion'
+)
+if vim.fn.has 'nvim-0.13' == 1 then
+  local comp_custom = vim.fn.getcompletion('Cheatsheet cus', 'cmdline')
+  assert(#comp_custom == 1 and comp_custom[1] == 'custom', 'expected custom in :Cheatsheet completion')
+  local comp_sub = vim.fn.getcompletion('Cheatsheet pi', 'cmdline')
+  assert(
+    vim.tbl_contains(comp_sub, 'pick') and vim.tbl_contains(comp_sub, 'pin'),
+    'expected pick and pin subcommands in :Cheatsheet completion'
+  )
+end
 vim.cmd 'Cheatsheet motions'
 assert(cs.is_open(), 'expected :Cheatsheet motions to open window')
 vim.cmd 'Cheatsheet close'

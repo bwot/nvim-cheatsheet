@@ -3,7 +3,36 @@ if vim.g.loaded_nvim_cheatsheet then
 end
 vim.g.loaded_nvim_cheatsheet = true
 
-local subcommands = { 'pick', 'pin', 'close', 'edit', 'new' }
+local subcommands = {
+  { name = 'pick', desc = 'Open interactive cheatsheet picker' },
+  { name = 'pin', desc = 'Toggle float / pinned split' },
+  { name = 'close', desc = 'Close cheatsheet window' },
+  { name = 'edit', desc = 'Edit active or specified cheatsheet' },
+  { name = 'new', desc = 'Create a new custom cheatsheet' },
+}
+
+local function format_sheet_completion(sheet, rich)
+  if not rich then
+    return sheet.id
+  end
+  local tag = sheet.source == 'override' and ' [override]' or (sheet.source == 'user' and ' [custom]' or '')
+  return {
+    word = sheet.id,
+    kind = 'doc',
+    menu = sheet.title .. tag,
+  }
+end
+
+local function format_subcommand_completion(sub, rich)
+  if not rich then
+    return sub.name
+  end
+  return {
+    word = sub.name,
+    kind = 'cmd',
+    menu = sub.desc,
+  }
+end
 
 vim.api.nvim_create_user_command('Cheatsheet', function(cmd)
   local cs = require 'nvim-cheatsheet'
@@ -32,17 +61,18 @@ end, {
     local parts = vim.split(prefix, '%s+', { trimempty = true })
     local arg_idx = prefix:match '%s$' and #parts or math.max(1, #parts - 1)
 
+    local rich = vim.fn.has 'nvim-0.13' == 1
     local items = {}
     if arg_idx == 1 then
       for _, sheet in ipairs(cs.list()) do
-        table.insert(items, sheet.id)
+        table.insert(items, format_sheet_completion(sheet, rich))
       end
       for _, sub in ipairs(subcommands) do
-        table.insert(items, sub)
+        table.insert(items, format_subcommand_completion(sub, rich))
       end
     elseif arg_idx == 2 and parts[2] == 'edit' then
       for _, sheet in ipairs(cs.list()) do
-        table.insert(items, sheet.id)
+        table.insert(items, format_sheet_completion(sheet, rich))
       end
     else
       return {}
@@ -52,7 +82,8 @@ end, {
       return items
     end
     return vim.tbl_filter(function(item)
-      return vim.startswith(item, arg_lead)
+      local word = type(item) == 'table' and item.word or item
+      return vim.startswith(word, arg_lead)
     end, items)
   end,
 })
