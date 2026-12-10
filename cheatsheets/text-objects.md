@@ -28,6 +28,7 @@
 | `iW` / `aW` | **WORD** (anything separated by whitespace) |
 | `is` / `as` | Sentence |
 | `ip` / `ap` | Paragraph (blank-line block) |
+| `il` / `al` | Current line (trimmed) / entire buffer *(built-in in Neovim 0.13+)* |
 | `i"` / `i'` / `` i` `` | Quoted string *(searches forward on current line automatically)* |
 | `i)` or `ib` | Parentheses `(...)` (`a)` / `ab` includes parens) |
 | `i}` or `iB` | Curly braces `{...}` (`a}` / `aB` includes braces) |
