@@ -1,0 +1,7 @@
+{
+  "name": "nvim-cheatsheet",
+  "description": "Lightweight, Markdown-backed Neovim cheatsheet viewer with floating popups and pinnable splits",
+  "engines": {
+    "nvim": ">=0.10.0"
+  }
+}
